@@ -1,33 +1,85 @@
 class Player {
-  PVector position;
-  PVector movement;
+  PVector location;
+  PVector velocity;
   PVector gravity;
+  PVector size;
   
-  // Tracking states for movement
-  boolean jump = false;
-  boolean goLeft = false;
-  boolean goRight = false;
+  float moveSpeed = 5;
+  float jumpHeight = -11;
+  float maxFallSpeed = 15;
+  
+  // Tracking for jumping only when player is on a platform
+  boolean isOnGround = false;
 
-  Player() {
-    //Set inital position of player
-  position = new PVector(30,360);
-  movement = new PVector(0,0);
-  gravity = new PVector(0,0.2);
+  Player(float x, float y, float w, float h) {
+    // Set initial location of player
+    location = new PVector(x, y);
+    velocity = new PVector(0, 0);
+    gravity = new PVector(0, 0.6);
+    size = new PVector(w, h);
   }
  
- //updating controls for players 
-  void update() {
-  // Jump controls 
-  if (jump) {
-  movement.y -= 0.5;
-  } 
-  else {
-  movement.add(gravity);
+  // Updating controls for player
+  void update(ArrayList<Platform> platforms) {
+    // Character horizontal velocity
+    velocity.x = 0;
+    
+    if (goLeft) {
+      velocity.x -= moveSpeed;
+    }
+    if (goRight) {
+      velocity.x += moveSpeed;
+    }
+      
+    // Jump only when player is on the ground
+    if (jump && isOnGround) {
+      velocity.y = jumpHeight;
+      isOnGround = false;
+    }
+   
+    // Add gravity vector and cap maximum fall speed
+    velocity.add(gravity);
+    velocity.y = min(velocity.y, maxFallSpeed);
+  
+    // Horizontal velocity & collision
+    location.x += velocity.x;
+    location.x = constrain(location.x, 0, width - size.x);
+    for (Platform p : platforms) {
+      if (overlaps(p)) {
+        if (velocity.x > 0) location.x = p.location.x - size.x;
+        else if (velocity.x < 0) location.x = p.location.x + p.size.x;
+      }
+    }
+    
+    // Jump velocity and collision with platforms 
+    float prevBottom = location.y + size.y;
+    location.y += velocity.y;
+    isOnGround = false;
+    
+    for (Platform p : platforms) {
+      if (overlaps(p)) {
+        if (velocity.y >= 0 && prevBottom <= p.location.y + 6) {
+          location.y = p.location.y - size.y;
+          velocity.y = 0;
+          isOnGround = true;
+        } else if (velocity.y < 0) {
+          location.y = p.location.y + p.size.y;
+          velocity.y = 0;
+        }
+      }
+    }
   }
+  
+  boolean overlaps(Platform p) {
+    return location.x < p.location.x + p.size.x &&
+           location.x + size.x > p.location.x &&
+           location.y < p.location.y + p.size.y &&
+           location.y + size.y > p.location.y;
   }
   
   // Displaying the player
   void display() {
-  rect(position.x, position.y, 20, 20);
+    fill(220, 20, 60);
+    rect(location.x, location.y, size.x, size.y);
   }
 }
