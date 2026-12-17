@@ -1,11 +1,11 @@
-class Enemy {
+class Spikes {
   PVector location;
   PVector velocity;
   PVector gravity;
   PVector size;
   float maxFallSpeed = 9;
 
-  Enemy(float x, float y, float w, float h) {
+  Spikes(float x, float y, float w, float h) {
     location = new PVector(x, y);
     velocity = new PVector(0, 1.5);
     gravity = new PVector(0, 0.25);

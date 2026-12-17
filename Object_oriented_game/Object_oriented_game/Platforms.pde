@@ -45,12 +45,12 @@ class Platform {
     // Make platforms ridable by player
     friction = PVector.sub(location, prevPos);
   }
-    void display() {
+    void display(color staticCol, color movingCol) {
      //change the color for moving platforms
     if (isMoving) {
-      fill(240, 165, 75); 
+      fill(movingCol); 
     } else {
-      fill(63, 155, 11);
+      fill(staticCol);
     }
     noStroke();
     rect(location.x, location.y, size.x, size.y);

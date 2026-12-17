@@ -4,81 +4,73 @@ class Player {
   PVector velocity;
   PVector gravity;
   PVector size;
-  
-  float moveSpeed = 5;
-  float jumpHeight = -11;
-  float maxFallSpeed = 15;
-  
-  // Tracking for jumping only when player is on a platform
-  boolean isOnGround = false;
+
+  float moveSpeed = 4.5;
+  float jumpForce = -12.5;
+  float maxFallSpeed = 16;
+  boolean onGround = false;
   Platform standingPlatform = null;
 
   Player(float x, float y, float w, float h) {
-    // Initialize spawnPoint so respawn() doesn't crash
     spawnPoint = new PVector(x, y);
-    location = new PVector(x, y);
+    location = spawnPoint.copy();
     velocity = new PVector(0, 0);
     gravity = new PVector(0, 0.6);
     size = new PVector(w, h);
   }
-  
+
+  void setSpawn(float x, float y) {
+    spawnPoint.set(x, y);
+  }
+
   void respawn() {
     location = spawnPoint.copy();
     velocity.set(0, 0);
     standingPlatform = null;
-    isOnGround = false;
+    onGround = false;
   }
- 
-  // Updating controls for player
-  void update(ArrayList<Platform> platforms) {
-    // Carry player along with moving platform
+
+ void update(ArrayList<Platform> platforms) {
     if (standingPlatform != null) {
       location.add(standingPlatform.friction);
     }
-    
-    // Character horizontal velocity
+
     velocity.x = 0;
-    
-    if (goLeft) {
-      velocity.x -= moveSpeed;
-    }
-    if (goRight) {
-      velocity.x += moveSpeed;
-    }
-      
-    // Jump only when player is on the ground
-    if (jump && isOnGround) {
-      velocity.y = jumpHeight;
-      isOnGround = false;
+    if (goLeft) velocity.x -= moveSpeed;
+    if (goRight) velocity.x += moveSpeed;
+
+    if (jump && onGround) {
+      velocity.y = jumpForce;
+      onGround = false;
       standingPlatform = null;
     }
-   
-    // Add gravity vector and cap maximum fall speed
+
     velocity.add(gravity);
     velocity.y = min(velocity.y, maxFallSpeed);
-  
-    // Horizontal velocity & collision
+
+    // Horizontal movement & collision
     location.x += velocity.x;
     location.x = constrain(location.x, 0, width - size.x);
     for (Platform p : platforms) {
-      if (overlaps(p)) {
+      if (overlaps(p.location, p.size)) {
         if (velocity.x > 0) location.x = p.location.x - size.x;
         else if (velocity.x < 0) location.x = p.location.x + p.size.x;
       }
     }
-    
-    // Jump velocity and collision with platforms 
+
+    // Vertical movement & collision
     float prevBottom = location.y + size.y;
     location.y += velocity.y;
-    isOnGround = false;
+    onGround = false;
     standingPlatform = null;
-    
+
     for (Platform p : platforms) {
-      if (overlaps(p)) {
-        if (velocity.y >= 0 && prevBottom <= p.location.y + 6) {
+      if (overlaps(p.location, p.size)) {
+        float landingTolerance = 8 + abs(p.friction.y);
+        if (velocity.y >= 0 && prevBottom <= p.location.y + landingTolerance) {
           location.y = p.location.y - size.y;
           velocity.y = 0;
-          isOnGround = true;
+          onGround = true;
           standingPlatform = p;
         } else if (velocity.y < 0) {
           location.y = p.location.y + p.size.y;
@@ -87,18 +79,12 @@ class Player {
       }
     }
   }
-  
-  // Collision check for platforms
-  boolean overlaps(Platform p) {
-    return overlaps(p.location, p.size);
-  }
 
-  // Overloaded collision check for enemies (using location and size PVectors)
-  boolean overlaps(PVector otherPos, PVector otherSize) {
-    return location.x < otherPos.x + otherSize.x &&
-           location.x + size.x > otherPos.x &&
-           location.y < otherPos.y + otherSize.y &&
-           location.y + size.y > otherPos.y;
+  boolean overlaps(PVector otherLoc, PVector otherSize) {
+    return location.x < otherLoc.x + otherSize.x &&
+           location.x + size.x > otherLoc.x &&
+           location.y < otherLoc.y + otherSize.y &&
+           location.y + size.y > otherLoc.y;
   }
   
   // Displaying the player
